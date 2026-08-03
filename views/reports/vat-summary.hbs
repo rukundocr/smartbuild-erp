@@ -2,7 +2,7 @@
 
 <div class="d-flex justify-content-between align-items-center mb-4 no-print">
     <div>
-        <h2 class="fw-bold text-white mb-1">Tax Declaration Summary</h2>
+        <h2 class="fw-bold text-white mb-1">{{title}}</h2>
         <p class="text-secondary mb-0"><i class="fas fa-university me-1 text-info"></i> RRA Remittance Overview</p>
     </div>
     <div class="d-flex gap-2">
@@ -54,7 +54,7 @@
     <li class="nav-item" role="presentation">
         <button class="nav-link active text-white fw-bold border-secondary bg-dark px-4 py-3" id="summary-tab"
             data-bs-toggle="tab" data-bs-target="#summary-content" type="button" role="tab">
-            <i class="fas fa-list-alt me-2"></i>Tax Declaration Summary
+            <i class="fas fa-list-alt me-2"></i>VAT to declare to RRA
         </button>
     </li>
     <li class="nav-item" role="presentation">
@@ -78,42 +78,71 @@
 </ul>
 
 <div class="tab-content" id="taxReportTabsContent">
-    <!-- Tab 1: Tax Declaration Summary -->
+    <!-- Tab 1: VAT to declare to RRA -->
     <div class="tab-pane fade show active" id="summary-content" role="tabpanel">
-        <div class="row g-4 mb-4">
-            <div class="col-md-3">
+        <div class="card bg-dark border-secondary p-4 mb-4 no-print shadow-sm">
+            <form action="/reports/vat-summary" method="GET" class="row g-3 align-items-end">
+                {{#if startDate}}<input type="hidden" name="startDate" value="{{startDate}}">{{/if}}
+                {{#if endDate}}<input type="hidden" name="endDate" value="{{endDate}}">{{/if}}
+                
+                <div class="col-md-4">
+                    <label class="small text-secondary fw-bold text-uppercase mb-2">Select Target Year</label>
+                    <select name="vatYear" class="form-select bg-black text-white border-secondary shadow-sm">
+                        {{#each years}}
+                            <option value="{{this}}" {{#if (eq this ../vatYear)}}selected{{/if}}>Year {{this}}</option>
+                        {{/each}}
+                    </select>
+                </div>
+                
+                <div class="col-md-4">
+                    <label class="small text-secondary fw-bold text-uppercase mb-2">Select Target Quarter</label>
+                    <select name="vatQuarter" class="form-select bg-black text-white border-secondary shadow-sm">
+                        <option value="1" {{#if (eq vatQuarter 1)}}selected{{/if}}>Quarter 1 (Jan - Mar)</option>
+                        <option value="2" {{#if (eq vatQuarter 2)}}selected{{/if}}>Quarter 2 (Apr - Jun)</option>
+                        <option value="3" {{#if (eq vatQuarter 3)}}selected{{/if}}>Quarter 3 (Jul - Sep)</option>
+                        <option value="4" {{#if (eq vatQuarter 4)}}selected{{/if}}>Quarter 4 (Oct - Dec)</option>
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-info text-dark fw-bold w-100 shadow-sm">
+                        <i class="fas fa-calculator me-1"></i> VIEW VAT DECLARATION
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <h5 class="text-white fw-bold mb-3 d-flex align-items-center">
+            <i class="fas fa-list-alt me-2 text-info"></i> VAT Declaration for Year {{vatYear}}, Quarter {{vatQuarter}}
+        </h5>
+
+        <div class="row g-4 mb-4 justify-content-center">
+            <div class="col-md-4">
                 <div class="card bg-dark border-secondary p-4 h-100 text-center shadow card-stat">
-                    <label class="small text-secondary d-block mb-1 text-uppercase">VAT Output</label>
-                    <h3 class="text-info fw-bold mb-0">{{formatCurrency totalOutput}}</h3>
+                    <label class="small text-secondary d-block mb-1 text-uppercase">VAT on Sales (Output)</label>
+                    <h3 class="text-info fw-bold mb-0">{{formatCurrency quarterVatOutput}}</h3>
                 </div>
             </div>
 
-            <div class="col-md-3">
+            <div class="col-md-4">
                 <div class="card bg-dark border-secondary p-4 h-100 text-center shadow card-stat">
-                    <label class="small text-secondary d-block mb-1 text-uppercase">VAT Input</label>
-                    <h3 class="text-warning fw-bold mb-0">{{formatCurrency totalInput}}</h3>
+                    <label class="small text-secondary d-block mb-1 text-uppercase">VAT on Purchases (Input)</label>
+                    <h3 class="text-warning fw-bold mb-0">{{formatCurrency quarterVatInput}}</h3>
                 </div>
             </div>
 
-            <div class="col-md-3">
-                <div class="card bg-dark border-secondary p-4 h-100 text-center shadow card-stat">
-                    <label class="small text-secondary d-block mb-1 text-uppercase">WHT (15% Workers)</label>
-                    <h3 class="text-primary fw-bold mb-0">{{formatCurrency totalWHT}}</h3>
-                </div>
-            </div>
-
-            <div class="col-md-3">
+            <div class="col-md-4">
                 <div
-                    class="card bg-dark p-4 h-100 text-center shadow border-2 {{#if (gt totalTaxLiability 0)}}border-danger{{else}}border-success{{/if}} card-stat">
-                    <label class="small text-secondary d-block mb-1 text-uppercase">Total Due to RRA</label>
-                    <h3 class="{{#if (gt totalTaxLiability 0)}}text-danger{{else}}text-success{{/if}} fw-bold mb-0">
-                        {{formatCurrency totalTaxLiability}}
+                    class="card bg-dark p-4 h-100 text-center shadow border-2 {{#if (gt quarterVatPayable 0)}}border-danger{{else}}border-success{{/if}} card-stat">
+                    <label class="small text-secondary d-block mb-1 text-uppercase">VAT Due to RRA</label>
+                    <h3 class="{{#if (gt quarterVatPayable 0)}}text-danger{{else}}text-success{{/if}} fw-bold mb-0">
+                        {{formatCurrency quarterVatPayable}}
                     </h3>
                     <div class="small mt-1 text-uppercase fw-bold">
-                        {{#if (gt totalTaxLiability 0)}}
-                        <span class="text-danger"><i class="fas fa-money-bill-wave me-1"></i> Payment Required</span>
+                        {{#if (gt quarterVatPayable 0)}}
+                        <span class="text-danger"><i class="fas fa-money-bill-wave me-1"></i> Payable to RRA</span>
                         {{else}}
-                        <span class="text-success"><i class="fas fa-check-circle me-1"></i> Total Tax Credit</span>
+                        <span class="text-success"><i class="fas fa-check-circle me-1"></i> VAT Credit</span>
                         {{/if}}
                     </div>
                 </div>
@@ -178,8 +207,30 @@
 
     <!-- Tab 3: Corporate Income Tax (CIT) Calculation -->
     <div class="tab-pane fade" id="cit-content" role="tabpanel">
+        <!-- Selector for CIT Year -->
+        <div class="card bg-dark border-secondary p-4 mb-4 no-print shadow-sm">
+            <form action="/reports/vat-summary" method="GET" class="row g-3 align-items-end">
+                {{#if startDate}}<input type="hidden" name="startDate" value="{{startDate}}">{{/if}}
+                {{#if endDate}}<input type="hidden" name="endDate" value="{{endDate}}">{{/if}}
+                
+                <div class="col-md-8">
+                    <label class="small text-secondary fw-bold text-uppercase mb-2">Select Year of given CIT</label>
+                    <select name="citYear" class="form-select bg-black text-white border-secondary shadow-sm" onchange="this.form.submit()">
+                        {{#each years}}
+                            <option value="{{this}}" {{#if (eq this ../selectedYear)}}selected{{/if}}>Fiscal Year {{this}}</option>
+                        {{/each}}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary fw-bold w-100 shadow-sm">
+                        <i class="fas fa-sync-alt me-1"></i> UPDATE CIT VIEW
+                    </button>
+                </div>
+            </form>
+        </div>
+
         <h5 class="text-white fw-bold mb-3 d-flex align-items-center">
-            <i class="fas fa-chart-line me-2 text-primary"></i> Corporate Income Tax (CIT) Calculation
+            <i class="fas fa-chart-line me-2 text-primary"></i> Corporate Income Tax (CIT) Calculation for Year {{selectedYear}}
         </h5>
         <div class="card border-secondary bg-dark overflow-hidden">
             <div class="table-responsive">
@@ -192,35 +243,43 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td class="ps-4 fw-bold">Total Sales</td>
+                            <td class="ps-4 fw-bold">Total Sales (Net)</td>
                             <td class="text-end pe-4 text-info">{{formatCurrency totalSales}}</td>
                         </tr>
-                        <tr>
-                            <td class="ps-4 fw-bold">Total Purchases</td>
-                            <td class="text-end pe-4 text-warning">- {{formatCurrency totalPurchases}}</td>
-                        </tr>
-                        <tr>
-                            <td class="ps-4 fw-bold">Withholding Taxes (WHT)</td>
-                            <td class="text-end pe-4 text-warning">- {{formatCurrency totalWHT}}</td>
-                        </tr>
-                        <tr class="bg-black bg-opacity-25">
-                            <td class="ps-4 italic text-uppercase text-secondary">
-                                {{#if (gt annualProfit 0)}}
-                                Annual Profit
-                                {{else}}
-                                Annual loss
-                                {{/if}}
-                            </td>
-                            <td
-                                class="text-end pe-4 fw-bold {{#if (gt annualProfit 0)}}text-success{{else}}text-danger{{/if}}">
-                                {{formatCurrency annualProfit}}
-                            </td>
-                        </tr>
+                        {{#if (lte selectedYear 2025)}}
+                            <!-- 2025 and earlier: 3% flat rate on sales -->
+                            <tr class="bg-black bg-opacity-25">
+                                <td class="ps-4 italic text-uppercase text-secondary">CIT Flat Rate</td>
+                                <td class="text-end pe-4 fw-bold text-success">3.00% of Sales</td>
+                            </tr>
+                        {{else}}
+                            <!-- After 2025: 28% on Profit (Sales - Purchases) -->
+                            <tr>
+                                <td class="ps-4 fw-bold">Total Purchases (Net)</td>
+                                <td class="text-end pe-4 text-warning">- {{formatCurrency totalPurchases}}</td>
+                            </tr>
+                            <tr class="bg-black bg-opacity-25">
+                                <td class="ps-4 italic text-uppercase text-secondary">
+                                    {{#if (gt annualProfit 0)}}
+                                        Annual Profit
+                                    {{else}}
+                                        Annual Loss
+                                    {{/if}}
+                                </td>
+                                <td class="text-end pe-4 fw-bold {{#if (gt annualProfit 0)}}text-success{{else}}text-danger{{/if}}">
+                                    {{formatCurrency annualProfit}}
+                                </td>
+                            </tr>
+                            <tr class="bg-black bg-opacity-25">
+                                <td class="ps-4 italic text-uppercase text-secondary">CIT Tax Rate</td>
+                                <td class="text-end pe-4 fw-bold text-success">28.00% of Profit</td>
+                            </tr>
+                        {{/if}}
                     </tbody>
                     <tfoot class="border-top border-secondary">
                         <tr class="bg-black">
                             <td class="ps-4 py-3">
-                                <h5 class="mb-0 fw-bold text-white">CIT TAX (28% of Profit)</h5>
+                                <h5 class="mb-0 fw-bold text-white">CIT TAX DUE</h5>
                             </td>
                             <td class="text-end pe-4 py-3">
                                 <h4 class="mb-0 fw-bold text-danger">
@@ -230,9 +289,9 @@
                         </tr>
                     </tfoot>
                 </table>
+            </div>
         </div>
     </div>
-</div>
 
     <!-- Tab 4: Income Tax Quarterly Prepayment (IQP) -->
     <div class="tab-pane fade" id="iqp-content" role="tabpanel">

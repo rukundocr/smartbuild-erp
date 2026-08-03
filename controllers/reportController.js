@@ -5,10 +5,10 @@ const { logAction } = require('../utils/logger');
 
 exports.getVATSummary = async (req, res) => {
     try {
-        const { startDate, endDate, year } = req.query;
+        const { startDate, endDate, year, citYear } = req.query;
         let dateFilter = {};
 
-        const selectedYear = year ? parseInt(year) : new Date().getFullYear();
+        const selectedYear = citYear ? parseInt(citYear) : (year ? parseInt(year) : new Date().getFullYear());
 
         if (startDate || endDate) {
             if (startDate) dateFilter.$gte = new Date(startDate);
@@ -43,21 +43,52 @@ exports.getVATSummary = async (req, res) => {
         // Total Remittance = (Net VAT) + (WHT)
         const totalTaxLiability = vatPayable + totalWHT;
 
-        // CIT TAX Calculation (28% of Annual Profit)
-        let totalSales = salesData.reduce((acc, curr) => acc + ((curr.totalAmountExclVAT || 0) + (curr.vatAmount || 0)), 0);
-        const totalPurchases = purchaseData.reduce((acc, curr) => acc + (curr.totalAmount || 0), 0);
+        const currentQuarter = Math.floor(new Date().getMonth() / 3) + 1;
 
-        const annualProfit = totalSales - (totalPurchases + totalWHT);
-        let citTax = annualProfit > 0 ? annualProfit * 0.28 : 0;
+        // --- QUARTERLY VAT DECLARATION ---
+        const vatYear = req.query.vatYear ? parseInt(req.query.vatYear) : selectedYear;
+        const vatQuarter = req.query.vatQuarter ? parseInt(req.query.vatQuarter) : currentQuarter;
 
-        // Temporary dynamic calculation for selected year 2025
-        if (selectedYear === 2025) {
+        let vatStartDate, vatEndDate;
+        if (vatQuarter === 1) {
+            vatStartDate = new Date(vatYear, 0, 1);
+            vatEndDate = new Date(vatYear, 2, 31, 23, 59, 59, 999);
+        } else if (vatQuarter === 2) {
+            vatStartDate = new Date(vatYear, 3, 1);
+            vatEndDate = new Date(vatYear, 5, 30, 23, 59, 59, 999);
+        } else if (vatQuarter === 3) {
+            vatStartDate = new Date(vatYear, 6, 1);
+            vatEndDate = new Date(vatYear, 8, 30, 23, 59, 59, 999);
+        } else {
+            vatStartDate = new Date(vatYear, 9, 1);
+            vatEndDate = new Date(vatYear, 11, 31, 23, 59, 59, 999);
+        }
+
+        const quarterSalesData = await RRASale.find({ invoiceDate: { $gte: vatStartDate, $lte: vatEndDate } });
+        const quarterPurchaseData = await RRAPurchase.find({ date: { $gte: vatStartDate, $lte: vatEndDate } });
+
+        const quarterVatOutput = quarterSalesData.reduce((acc, curr) => acc + (curr.vatAmount || 0), 0);
+        const quarterVatInput = quarterPurchaseData.reduce((acc, curr) => acc + (curr.vat || 0), 0);
+        const quarterVatPayable = quarterVatOutput - quarterVatInput;
+
+        // CIT TAX Calculation
+        let totalSales, totalPurchases, annualProfit, citTax;
+
+        if (selectedYear <= 2025) {
+            // 2025 and earlier: CIT is 3% of Net Sales
             totalSales = salesData.reduce((acc, curr) => acc + (curr.totalAmountExclVAT || 0), 0);
+            totalPurchases = purchaseData.reduce((acc, curr) => acc + (curr.amountWithoutVAT || 0), 0);
+            annualProfit = totalSales - totalPurchases;
             citTax = totalSales * 0.03;
+        } else {
+            // After 2025: CIT is 28% of Profit (Sales - Purchases) excl. WHT
+            totalSales = salesData.reduce((acc, curr) => acc + (curr.totalAmountExclVAT || 0), 0);
+            totalPurchases = purchaseData.reduce((acc, curr) => acc + (curr.amountWithoutVAT || 0), 0);
+            annualProfit = totalSales - totalPurchases;
+            citTax = annualProfit > 0 ? annualProfit * 0.28 : 0;
         }
 
         // --- IQP TAX CALCULATION (Method 2: Turnover Ratio) ---
-        const currentQuarter = Math.floor(new Date().getMonth() / 3) + 1;
         const iqpQuarter = req.query.iqpQuarter ? parseInt(req.query.iqpQuarter) : currentQuarter;
         const iqpYear = req.query.iqpYear ? parseInt(req.query.iqpYear) : selectedYear;
 
@@ -116,6 +147,11 @@ exports.getVATSummary = async (req, res) => {
         const years = Array.from({ length: 10 }, (_, i) => currentYear - 5 + i);
 
         res.render('reports/vat-summary', {
+            vatYear,
+            vatQuarter,
+            quarterVatOutput,
+            quarterVatInput,
+            quarterVatPayable,
             totalOutput,
             totalInput,
             vatPayable,
@@ -137,7 +173,7 @@ exports.getVATSummary = async (req, res) => {
             currQuarterSales,
             iqpRatioPercent: (iqpRatio * 100).toFixed(2),
             iqpTax,
-            title: 'Tax Declaration Summary'
+            title: 'VAT to Declare to RRA'
         });
     } catch (err) {
         console.error(err);

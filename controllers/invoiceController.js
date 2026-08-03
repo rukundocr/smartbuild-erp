@@ -84,7 +84,7 @@ exports.createInvoice = async (req, res) => {
 // 3. Update Invoice
 exports.updateInvoice = async (req, res) => {
     try {
-        const { clientName, siteLocation, items } = req.body;
+        const { projectId, clientName, siteLocation, items } = req.body;
         const itemsArray = Array.isArray(items) ? items : Object.values(items || {});
 
         let subtotal = 0;
@@ -101,6 +101,7 @@ exports.updateInvoice = async (req, res) => {
         const oldInvoice = await Invoice.findById(req.params.id);
 
         const updatedInvoice = await Invoice.findByIdAndUpdate(req.params.id, {
+            projectId,
             clientName,
             siteLocation,
             items: processedItems,
@@ -111,6 +112,7 @@ exports.updateInvoice = async (req, res) => {
         }, { new: true });
 
         const changes = [];
+        if (oldInvoice.projectId?.toString() !== projectId) changes.push(`Project updated`);
         if (oldInvoice.clientName !== clientName) changes.push(`Client: "${oldInvoice.clientName}" → "${clientName}"`);
         if (oldInvoice.siteLocation !== siteLocation) changes.push(`Location: "${oldInvoice.siteLocation}" → "${siteLocation}"`);
         if (Math.round(oldInvoice.grandTotal) !== Math.round(grandTotal)) changes.push(`Total: ${oldInvoice.grandTotal.toLocaleString()} → ${grandTotal.toLocaleString()} RWF`);

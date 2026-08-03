@@ -1,6 +1,8 @@
 const { jsPDF } = require("jspdf");
 const autoTable = require("jspdf-autotable").default;
 const QRCode = require('qrcode'); // Import QRCode
+const fs = require('fs');
+const path = require('path');
 
 const generateInvoicePDF = async (invoice) => { // Changed to async
     const doc = new jsPDF();
@@ -27,7 +29,7 @@ const generateInvoicePDF = async (invoice) => { // Changed to async
     // Document Title
     doc.setFontSize(18);
     doc.setFont("helvetica", "bold");
-    doc.text("PROFROMAT INVOICE", 105, 43, { align: "center" });
+    doc.text("PROFORMA INVOICE", 105, 43, { align: "center" });
 
     doc.setFontSize(11);
     doc.text("BILL TO:", 14, 52);
@@ -81,6 +83,19 @@ const generateInvoicePDF = async (invoice) => { // Changed to async
     doc.setFont("helvetica", "italic");
     doc.text("Managing Director", 14, finalY + 12);
     doc.line(14, finalY + 25, 70, finalY + 25);
+
+    // Add Stamp Image
+    try {
+        const stampPath = path.join(__dirname, '../uploads/stamp.png');
+        if (fs.existsSync(stampPath)) {
+            const stampBase64 = fs.readFileSync(stampPath).toString('base64');
+            const stampDataUrl = `data:image/png;base64,${stampBase64}`;
+            // Added the stamp below the signature line so it does not cover any names
+            doc.addImage(stampDataUrl, 'PNG', 14, finalY + 30, 40, 40); 
+        }
+    } catch (err) {
+        console.error("Stamp Error:", err);
+    }
 
     // --- NEW: QR CODE & FOOTER DETAILS ---
 
