@@ -71,9 +71,15 @@ exports.createInvoice = async (req, res) => {
             `Generated Invoice ${formattedInvoiceNumber} for ${clientName}. Total: ${grandTotal.toLocaleString()} RWF.`
         );
 
+        if (req.xhr || req.headers.accept?.indexOf('json') > -1) {
+            return res.status(200).json({ success: true, message: 'Invoice generated successfully', invoiceId: newInvoice._id });
+        }
         res.redirect('/invoices');
     } catch (err) {
         console.error("Invoice Error:", err);
+        if (req.xhr || req.headers.accept?.indexOf('json') > -1) {
+            return res.status(500).json({ success: false, message: 'Error while creating invoice' });
+        }
         res.status(500).render("500", {
             layout: false,
             message: 'Error while creating invoice . Something went wrong on our end.'
@@ -122,9 +128,14 @@ exports.updateInvoice = async (req, res) => {
             `Modified Invoice ${updatedInvoice.invoiceNumber}. Changes: ${changes.length > 0 ? changes.join(', ') : 'Items updated'}`
         );
 
+        if (req.xhr || req.headers.accept?.indexOf('json') > -1) {
+            return res.status(200).json({ success: true, message: 'Invoice updated successfully' });
+        }
         res.redirect('/invoices');
     } catch (err) {
-
+        if (req.xhr || req.headers.accept?.indexOf('json') > -1) {
+            return res.status(500).json({ success: false, message: 'Updating error' });
+        }
         res.status(500).render("500", {
             layout: false,
             message: 'Updating error. Something went wrong on our end.'

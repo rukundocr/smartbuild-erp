@@ -7,6 +7,9 @@ const { ensureAuthenticated, ensureAdmin } = require('../middleware/auth');
 // INVOICE MANAGEMENT (Protected)
 // ==========================================
 
+// Ping to keep server awake
+router.get('/ping', (req, res) => res.status(200).send('pong'));
+
 // List all
 router.get('/', ensureAuthenticated, invoiceController.getAllInvoices);
 

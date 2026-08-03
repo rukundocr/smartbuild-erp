@@ -1,8 +1,51 @@
 <div class="container-fluid">
     <h2 class="text-white fw-bold mb-4">Edit Invoice: {{invoice.invoiceNumber}}</h2>
 
-    <form action="/invoices/update/{{invoice._id}}" method="POST">
+    <div id="successMessage" class="alert alert-success d-none text-center mb-4">
+        <h4><i class="fas fa-check-circle"></i> Invoice Updated Successfully!</h4>
+        <p>Your changes to this invoice have been saved.</p>
+        <a href="/invoices" class="btn btn-success fw-bold">Go to Invoices List</a>
+        <button type="button" class="btn btn-outline-success ms-2" onclick="location.reload()">Continue Editing</button>
+    </div>
+
+    <form id="editInvoiceForm" action="/invoices/update/{{invoice._id}}" method="POST">
         {{> invoices/_form invoice=invoice projects=projects}}
-        <button type="submit" class="btn btn-warning w-100 mt-4 fw-bold py-3">SAVE CHANGES</button>
+        <button type="submit" id="saveInvoiceBtn" class="btn btn-warning w-100 mt-4 fw-bold py-3 shadow">SAVE CHANGES</button>
     </form>
 </div>
+
+<script>
+document.getElementById('editInvoiceForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('saveInvoiceBtn');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = 'SAVING...';
+    btn.disabled = true;
+
+    try {
+        const formData = new URLSearchParams(new FormData(this));
+        const response = await fetch(this.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Accept': 'application/json'
+            }
+        });
+
+        const result = await response.json();
+        if (result.success) {
+            this.classList.add('d-none'); // Hide the form
+            document.getElementById('successMessage').classList.remove('d-none'); // Show success message
+        } else {
+            alert('Failed to update invoice: ' + result.message);
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    } catch (err) {
+        alert('An error occurred while updating the invoice.');
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }
+});
+</script>

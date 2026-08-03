@@ -4,8 +4,51 @@
         <a href="/invoices" class="btn btn-outline-secondary">Back</a>
     </div>
 
-    <form action="/invoices/create" method="POST">
+    <div id="successMessage" class="alert alert-success d-none text-center mb-4">
+        <h4><i class="fas fa-check-circle"></i> Invoice Generated Successfully!</h4>
+        <p>Your new invoice has been saved to the system.</p>
+        <a href="/invoices" class="btn btn-success fw-bold">Go to Invoices List</a>
+        <button type="button" class="btn btn-outline-success ms-2" onclick="location.reload()">Create Another Invoice</button>
+    </div>
+
+    <form id="createInvoiceForm" action="/invoices/create" method="POST">
         {{> invoices/_form projects=projects}}
-        <button type="submit" class="btn btn-danger w-100 fw-bold py-3 shadow">SAVE INVOICE</button>
+        <button type="submit" id="saveInvoiceBtn" class="btn btn-danger w-100 fw-bold py-3 shadow">SAVE INVOICE</button>
     </form>
 </div>
+
+<script>
+document.getElementById('createInvoiceForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('saveInvoiceBtn');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = 'SAVING...';
+    btn.disabled = true;
+
+    try {
+        const formData = new URLSearchParams(new FormData(this));
+        const response = await fetch(this.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Accept': 'application/json'
+            }
+        });
+
+        const result = await response.json();
+        if (result.success) {
+            this.classList.add('d-none'); // Hide the form
+            document.getElementById('successMessage').classList.remove('d-none'); // Show success message
+        } else {
+            alert('Failed to save invoice: ' + result.message);
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    } catch (err) {
+        alert('An error occurred while saving the invoice.');
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }
+});
+</script>

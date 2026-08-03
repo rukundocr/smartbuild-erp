@@ -92,6 +92,9 @@
     }
 
     function addRow() {
+        // Ping the server to keep Render awake
+        fetch('/invoices/ping').catch(() => {});
+
         const tbody = document.getElementById('invoiceItemsBody');
         const row = `<tr>
             <td class="pt-3">${itemCount + 1}</td>
