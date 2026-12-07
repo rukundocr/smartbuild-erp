@@ -30,17 +30,25 @@
                         <div class="text-secondary small">{{this.siteLocation}}</div>
                     </td>
                     <td>{{this.clientName}}</td>
-                    <td class="fw-bold text-success">{{formatCurrency this.grandTotal}}</td>
+                    <td>
+                        <div class="fw-bold text-success">{{formatCurrency this.grandTotal}}</div>
+                        <div class="text-secondary small">Excl. VAT: {{formatCurrency this.subtotal}}</div>
+                    </td>
                     <td class="small text-secondary">{{formatDate this.date}}</td>
-                    <td class="text-end px-4">
-                        <a href="/invoices/pdf/{{this._id}}" class="btn btn-sm btn-outline-info border-0 me-1">
-                            <i class="fas fa-file-pdf"></i>
-                        </a>
-                        <a href="/invoices/edit/{{this._id}}" class="btn btn-sm btn-outline-warning border-0 me-1">
+                    <td class="text-end px-4 text-nowrap">
+                        <div class="btn-group btn-group-sm me-1" role="group" aria-label="Download PDF">
+                            <a href="/invoices/pdf/{{this._id}}?vat=true" class="btn btn-outline-info" title="Download PDF with VAT (18%)">
+                                <i class="fas fa-file-pdf me-1"></i>VAT
+                            </a>
+                            <a href="/invoices/pdf/{{this._id}}?vat=false" class="btn btn-outline-light" title="Download PDF without VAT">
+                                <i class="fas fa-file-pdf me-1"></i>No VAT
+                            </a>
+                        </div>
+                        <a href="/invoices/edit/{{this._id}}" class="btn btn-sm btn-outline-warning border-0 me-1" title="Edit">
                             <i class="fas fa-edit"></i>
                         </a>
                         <form action="/invoices/delete/{{this._id}}" method="POST" class="d-inline" onsubmit="return confirm('Delete this invoice?')">
-                            <button type="submit" class="btn btn-sm btn-outline-danger border-0">
+                            <button type="submit" class="btn btn-sm btn-outline-danger border-0" title="Delete">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </form>

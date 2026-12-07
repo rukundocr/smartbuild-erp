@@ -4,7 +4,8 @@ const QRCode = require('qrcode'); // Import QRCode
 const fs = require('fs');
 const path = require('path');
 
-const generateInvoicePDF = async (invoice) => { // Changed to async
+const generateInvoicePDF = async (invoice, options = {}) => { // Changed to async
+    const includeVat = options.includeVat !== false;
     const doc = new jsPDF();
     const now = new Date();
 
@@ -68,14 +69,28 @@ const generateInvoicePDF = async (invoice) => { // Changed to async
 
     // 5. Totals Section
     const finalY = doc.lastAutoTable.finalY + 15;
+    const subtotal = Number(invoice.subtotal || 0);
+    const vatAmount = includeVat ? Number(invoice.vatAmount || 0) : 0;
+    const grandTotal = includeVat ? Number(invoice.grandTotal || (subtotal + vatAmount)) : subtotal;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
     doc.text(`Subtotal:`, 130, finalY);
-    doc.text(`${invoice.subtotal.toLocaleString()} RWF`, 196, finalY, { align: 'right' });
-    doc.text(`VAT (18%):`, 130, finalY + 7);
-    doc.text(`${invoice.vatAmount.toLocaleString()} RWF`, 196, finalY + 7, { align: 'right' });
-    doc.line(130, finalY + 10, 196, finalY + 10);
-    doc.setFont("helvetica", "bold");
-    doc.text(`Grand Total:`, 130, finalY + 16);
-    doc.text(`${invoice.grandTotal.toLocaleString()} RWF`, 196, finalY + 16, { align: 'right' });
+    doc.text(`${subtotal.toLocaleString()} RWF`, 196, finalY, { align: 'right' });
+
+    if (includeVat) {
+        doc.text(`VAT (18%):`, 130, finalY + 7);
+        doc.text(`${vatAmount.toLocaleString()} RWF`, 196, finalY + 7, { align: 'right' });
+        doc.line(130, finalY + 10, 196, finalY + 10);
+        doc.setFont("helvetica", "bold");
+        doc.text(`Grand Total:`, 130, finalY + 16);
+        doc.text(`${grandTotal.toLocaleString()} RWF`, 196, finalY + 16, { align: 'right' });
+    } else {
+        doc.line(130, finalY + 4, 196, finalY + 4);
+        doc.setFont("helvetica", "bold");
+        doc.text(`Grand Total:`, 130, finalY + 10);
+        doc.text(`${grandTotal.toLocaleString()} RWF`, 196, finalY + 10, { align: 'right' });
+    }
 
     // 6. Signature Block
     doc.text("Approved by:", 14, finalY);
@@ -100,7 +115,9 @@ const generateInvoicePDF = async (invoice) => { // Changed to async
     // --- NEW: QR CODE & FOOTER DETAILS ---
 
     // Create the Verification URL (Replace with your actual domain later)
-    const verifyUrl = `https://smartbuildms.onrender.com/invoices/verify/invoice/${invoice._id}`;
+    const verifyUrl = includeVat
+        ? `https://smartbuildms.onrender.com/invoices/verify/invoice/${invoice._id}`
+        : `https://smartbuildms.onrender.com/invoices/verify/invoice/${invoice._id}?vat=false`;
 
     try {
         const qrDataUrl = await QRCode.toDataURL(verifyUrl);

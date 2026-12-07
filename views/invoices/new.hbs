@@ -7,8 +7,16 @@
     <div id="successMessage" class="alert alert-success d-none text-center mb-4">
         <h4><i class="fas fa-check-circle"></i> Invoice Generated Successfully!</h4>
         <p>Your new invoice has been saved to the system.</p>
-        <a href="/invoices" class="btn btn-success fw-bold">Go to Invoices List</a>
-        <button type="button" class="btn btn-outline-success ms-2" onclick="location.reload()">Create Another Invoice</button>
+        <div class="d-flex justify-content-center flex-wrap gap-2 mt-3">
+            <a id="downloadPdfWithVat" href="#" class="btn btn-primary fw-bold">
+                <i class="fas fa-file-pdf me-1"></i> Download PDF (With VAT)
+            </a>
+            <a id="downloadPdfWithoutVat" href="#" class="btn btn-dark fw-bold">
+                <i class="fas fa-file-pdf me-1"></i> Download PDF (Without VAT)
+            </a>
+            <a href="/invoices" class="btn btn-success fw-bold">Go to Invoices List</a>
+            <button type="button" class="btn btn-outline-success" onclick="location.reload()">Create Another Invoice</button>
+        </div>
     </div>
 
     <form id="createInvoiceForm" action="/invoices/create" method="POST">
@@ -38,6 +46,10 @@ document.getElementById('createInvoiceForm').addEventListener('submit', async fu
 
         const result = await response.json();
         if (result.success) {
+            if (result.invoiceId) {
+                document.getElementById('downloadPdfWithVat').href = `/invoices/pdf/${result.invoiceId}?vat=true`;
+                document.getElementById('downloadPdfWithoutVat').href = `/invoices/pdf/${result.invoiceId}?vat=false`;
+            }
             this.classList.add('d-none'); // Hide the form
             document.getElementById('successMessage').classList.remove('d-none'); // Show success message
         } else {

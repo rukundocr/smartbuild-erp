@@ -153,19 +153,21 @@ exports.downloadInvoicePDF = async (req, res) => {
 
         if (!invoice) return res.status(404).send("Invoice not found");
 
+        const includeVat = req.query.vat !== 'false' && req.query.vat !== '0';
+        const vatLabel = includeVat ? 'With-VAT' : 'No-VAT';
+
         await logAction(
             req.user._id,
             'EXPORT',
             'INVOICES',
             invoice._id,
-            `Downloaded PDF for Invoice ${invoice.invoiceNumber}`
+            `Downloaded PDF (${includeVat ? 'With VAT' : 'Without VAT'}) for Invoice ${invoice.invoiceNumber}`
         );
 
-        // ADD 'await' HERE
-        const pdfBuffer = await generateInvoicePDF(invoice);
+        const pdfBuffer = await generateInvoicePDF(invoice, { includeVat });
 
         res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `attachment; filename=Invoice-${invoice.invoiceNumber}.pdf`);
+        res.setHeader('Content-Disposition', `attachment; filename=Invoice-${invoice.invoiceNumber}-${vatLabel}.pdf`);
         res.send(Buffer.from(pdfBuffer));
     } catch (err) {
         console.error(err);
@@ -242,9 +244,14 @@ exports.verifyInvoicePublic = async (req, res) => {
             });
         }
 
+        const includeVat = req.query.vat !== 'false' && req.query.vat !== '0';
+        const displayTotal = includeVat ? invoice.grandTotal : invoice.subtotal;
+
         // Render a dedicated public verification page (no sidebar/admin links)
         res.render('public/verify-invoice', {
             invoice,
+            includeVat,
+            displayTotal,
             layout: false,
             title: 'Verify Invoice | SmartBuild LTD'
         });
